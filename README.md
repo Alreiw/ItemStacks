@@ -52,5 +52,5 @@ All commands require Operator (OP) status by default.
 
 ### Files
 
-Edit the files in plugins\ItemStacks\ and run /itemstacks reload to apply the changes.
+Edit the files in plugins\ItemStacks and run /itemstacks reload to apply the changes.
 
