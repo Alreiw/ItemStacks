@@ -6,14 +6,14 @@
 
     <groupId>ru.neon</groupId>
     <artifactId>ItemStacks</artifactId>
-    <version>0.0</version>
+    <version>0.2.2</version>
     <packaging>jar</packaging>
 
     <properties>
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <plugin.version>0.0</plugin.version>
+        <plugin.version>0.2.2</plugin.version>
         <mc.range>26.1-26.3</mc.range>
     </properties>
 
