@@ -1,26 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <groupId>ru.neon</groupId>
     <artifactId>ItemStacks</artifactId>
-    <version>0.0</version>
+    <version>0.2.2</version>
     <packaging>jar</packaging>
+
     <properties>
-        <maven.compiler.source>25</maven.compiler.source>
-        <maven.compiler.target>25</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <spigot.api.version>26.3-R0.1-SNAPSHOT</spigot.api.version>
-        <plugin.version>0.0</plugin.version>
+        <maven.compiler.release>25</maven.compiler.release>
+        <spigot.api.version>26.1-R0.1-SNAPSHOT</spigot.api.version>
         <mc.range>26.1-26.3</mc.range>
     </properties>
+
     <repositories>
         <repository>
             <id>spigotmc-repo</id>
             <url>https://hub.spigotmc.org/nexus/content/repositories/snapshots/</url>
         </repository>
     </repositories>
+
     <dependencies>
         <dependency>
             <groupId>org.spigotmc</groupId>
@@ -29,6 +30,7 @@
             <scope>provided</scope>
         </dependency>
     </dependencies>
+
     <build>
         <sourceDirectory>${project.basedir}/java</sourceDirectory>
         <resources>
@@ -42,14 +44,20 @@
             <resource>
                 <directory>${project.basedir}/languages</directory>
                 <targetPath>languages</targetPath>
+                <includes>
+                    <include>*.json</include>
+                </includes>
             </resource>
         </resources>
-        <finalName>ItemStacks-${mc.range}-${plugin.version}-bukkit</finalName>
+        <finalName>ItemStacks-${mc.range}-${project.version}-bukkit</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
+                <version>3.14.1</version>
+                <configuration>
+                    <release>25</release>
+                </configuration>
             </plugin>
         </plugins>
     </build>
