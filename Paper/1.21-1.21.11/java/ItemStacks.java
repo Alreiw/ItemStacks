@@ -109,7 +109,7 @@ public class ItemStacks extends JavaPlugin implements Listener {
     private void checkUpdates() {
         Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
             try {
-                URL url = new URL("https://api.github.com/repos/csxiwar/ItemStacks/releases/latest");
+                URL url = new URL("https://api.github.com/repos/Alreiw/ItemStacks/releases/latest");
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setRequestProperty("User-Agent", "ItemStacks-Update-Checker");
@@ -169,7 +169,7 @@ public class ItemStacks extends JavaPlugin implements Listener {
                             } else {
                                 sender.sendMessage(msg("update-available")
                                         .replace("{version}", latestVersion)
-                                        .replace("{url}", "https://github.com/csxiwar/ItemStacks/releases/tag/" + latestVersion));
+                                        .replace("{url}", "https://github.com/Alreiw/ItemStacks/releases/tag/" + latestVersion));
                             }
                             return Command.SINGLE_SUCCESS;
                         })
@@ -336,7 +336,7 @@ public class ItemStacks extends JavaPlugin implements Listener {
 
     private boolean downloadLanguage(String lang) {
         try {
-            URL url = new URL("https://raw.githubusercontent.com/csxiwar/ItemStacks/main/languages/" + lang + ".json");
+            URL url = new URL("https://raw.githubusercontent.com/Alreiw/ItemStacks/main/languages/" + lang + ".json");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(5000);
@@ -452,7 +452,7 @@ public class ItemStacks extends JavaPlugin implements Listener {
             updateInventory(event.getPlayer());
         }
         if (event.getPlayer().isOp() && !latestVersion.isEmpty()) {
-            String m = msg("update-available").replace("{version}", latestVersion).replace("{url}", "https://github.com/csxiwar/ItemStacks/releases/tag/" + latestVersion);
+            String m = msg("update-available").replace("{version}", latestVersion).replace("{url}", "https://github.com/Alreiw/ItemStacks/releases/tag/" + latestVersion);
             Bukkit.getScheduler().runTaskLater(this, () -> event.getPlayer().sendMessage(m), 40L);
         }
     }
