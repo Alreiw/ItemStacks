@@ -1,0 +1,4 @@
+name: ItemStacks
+version: 0.2.2
+main: ItemStacks
+api-version: '1.20.5'

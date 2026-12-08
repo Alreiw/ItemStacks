@@ -1,0 +1,5 @@
+# Configure maximum stack sizes here.
+# Values must be between 1 and 99.
+# Examples:
+# minecraft.tnt: 99
+# diamond: 32

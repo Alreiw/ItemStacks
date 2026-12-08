@@ -1,0 +1,23 @@
+{
+  "no-permission": "У вас недостаточно прав для этой команды.",
+  "player-only": "Эту команду может использовать только игрок.",
+  "item-not-found": "Предмет не найден: {item}",
+  "invalid-count": "Размер стака должен быть числом от 1 до 99.",
+  "item-added": "Для {item} установлен максимальный размер стака: {count}.",
+  "item-removed": "Пользовательский размер стака для {item} удалён.",
+  "save-failed": "Не удалось сохранить ItemStacks.yml.",
+  "item-status-default": "Для {item} используется стандартный максимальный размер стака.",
+  "item-status": "Максимальный размер стака {item}: {count}.",
+  "check-no-update": "Информация об обновлении недоступна.",
+  "update-available": "Доступна новая версия: {version} {url}",
+  "language-not-found": "Файл языка не найден: {lang}",
+  "language-switched": "Язык изменён на {lang}.",
+  "reloaded": "Конфигурация ItemStacks перезагружена.",
+  "help-header": "Команды ItemStacks:",
+  "help-reload": "/itemstack reload",
+  "help-additem": "/itemstack item additem <предмет> <количество> или /newitem <предмет> <количество>",
+  "help-delitem": "/itemstack item delitem <предмет> или /delitem <предмет>",
+  "help-status": "/itemstack item status [предмет]",
+  "help-language": "/itemstack language <en|ru|файл>",
+  "help-check": "/itemstack check"
+}
