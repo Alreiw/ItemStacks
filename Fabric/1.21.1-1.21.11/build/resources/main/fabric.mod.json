@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "itemstacks",
+  "version": "0.2.2",
+  "name": "ItemStacks",
+  "description": "Test mod for fabric that adds itemstacks 0.2.2 to the mod.\nYou may encounter some errors, but this will be resolved in the future.",
+  "authors": ["Alreiw"],
+  "contact": {
+    "homepage": "https://github.com/Alreiw/ItemStacks",
+    "sources": "https://github.com/Alreiw/ItemStacks",
+    "issues": "https://github.com/Alreiw/ItemStacks/issues"
+  },
+  "license": "GPL-3.0",
+  "icon": "icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "ItemStacks"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.10",
+    "minecraft": ">=1.21.1 <=1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "fabric-permissions-api-v0": "*"
+  }
+}

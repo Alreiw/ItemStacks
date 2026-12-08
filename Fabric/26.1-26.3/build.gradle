@@ -6,7 +6,7 @@ version = '0.2.2'
 group = 'ru.neon'
 
 base {
-    archivesName = 'ItemStacks-Fabric-26.4'
+    archivesName = 'ItemStacks-26.1-26.3-0.2.2b-fabric'
 }
 
 repositories {

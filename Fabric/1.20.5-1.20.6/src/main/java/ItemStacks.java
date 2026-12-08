@@ -90,7 +90,7 @@ public class ItemStacks implements ModInitializer {
                                 try {
                                     HttpClient client = HttpClient.newHttpClient();
                                     HttpRequest request = HttpRequest.newBuilder()
-                                            .uri(URI.create("https://api.github.com/repos/csxiwar/ItemStacks/releases"))
+                                            .uri(URI.create("https://api.github.com/repos/Alreiw/ItemStacks/releases"))
                                             .header("User-Agent", "ItemStacks-Mod")
                                             .build();
                                     HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
@@ -105,7 +105,7 @@ public class ItemStacks implements ModInitializer {
                                             if (tag.toLowerCase().contains("fabric")) {
                                                 found = true;
                                                 if (!tag.replace("v", "").contains(current)) {
-                                                    ctx.getSource().sendFeedback(() -> Text.literal(translate("update-available").replace("{version}", tag).replace("{url}", "https://github.com/csxiwar/ItemStacks/releases")), false);
+                                                    ctx.getSource().sendFeedback(() -> Text.literal(translate("update-available").replace("{version}", tag).replace("{url}", "https://github.com/Alreiw/ItemStacks/releases")), false);
                                                 } else {
                                                     ctx.getSource().sendFeedback(() -> Text.literal(translate("check-no-update")), false);
                                                 }
@@ -143,7 +143,7 @@ public class ItemStacks implements ModInitializer {
                                             Files.createDirectories(langsDir);
                                             HttpClient client = HttpClient.newHttpClient();
                                             HttpRequest request = HttpRequest.newBuilder()
-                                                    .uri(URI.create("https://raw.githubusercontent.com/csxiwar/ItemStacks/main/languages/" + lang + ".json"))
+                                                    .uri(URI.create("https://raw.githubusercontent.com/Alreiw/ItemStacks/main/languages/" + lang + ".json"))
                                                     .build();
                                             HttpResponse<Path> response = client.send(request, HttpResponse.BodyHandlers.ofFile(langsDir.resolve(lang + ".json")));
                                             if (response.statusCode() == 200) {
