@@ -5,13 +5,13 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>ru.neon</groupId>
     <artifactId>ItemStacks</artifactId>
-    <version>0.0</version>
+    <version>0.2.2</version>
     <packaging>jar</packaging>
     <properties>
-        <maven.compiler.source>25</maven.compiler.source>
-        <maven.compiler.target>25</maven.compiler.target>
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <plugin.version>0.0</plugin.version>
+        <paper.api.version>26.1.2.build.74-stable</paper.api.version>
+        <plugin.version>0.2.2</plugin.version>
         <mc.range>26.1-26.3</mc.range>
     </properties>
     <repositories>
@@ -24,7 +24,7 @@
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
-            <version>[26.3.build,)</version>
+            <version>${paper.api.version}</version>
             <scope>provided</scope>
         </dependency>
     </dependencies>
