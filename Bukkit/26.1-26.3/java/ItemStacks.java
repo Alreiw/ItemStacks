@@ -83,7 +83,7 @@ public final class ItemStacks extends JavaPlugin implements Listener, CommandExe
         Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
             HttpURLConnection connection = null;
             try {
-                connection = (HttpURLConnection) URI.create("https://api.github.com/repos/csxiwar/ItemStacks/releases/latest").toURL().openConnection();
+                connection = (HttpURLConnection) URI.create("https://api.github.com/repos/Alreiw/ItemStacks/releases/latest").toURL().openConnection();
                 connection.setRequestMethod("GET");
                 connection.setRequestProperty("User-Agent", "ItemStacks-Update-Checker");
                 connection.setConnectTimeout(5000);
@@ -264,7 +264,7 @@ public final class ItemStacks extends JavaPlugin implements Listener, CommandExe
         } else {
             sender.sendMessage(msg("update-available")
                     .replace("{version}", latestVersion)
-                    .replace("{url}", "https://github.com/csxiwar/ItemStacks/releases/tag/" + latestVersion));
+                    .replace("{url}", "https://github.com/Alreiw/ItemStacks/releases/tag/" + latestVersion));
         }
     }
 
@@ -461,7 +461,7 @@ public final class ItemStacks extends JavaPlugin implements Listener, CommandExe
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) URI.create(
-                    "https://raw.githubusercontent.com/csxiwar/ItemStacks/main/languages/" + lang + ".json"
+                    "https://raw.githubusercontent.com/Alreiw/ItemStacks/main/languages/" + lang + ".json"
             ).toURL().openConnection();
             connection.setRequestMethod("GET");
             connection.setRequestProperty("User-Agent", "ItemStacks-Language-Loader");
@@ -535,7 +535,7 @@ public final class ItemStacks extends JavaPlugin implements Listener, CommandExe
         if (!player.isOp() || latestVersion.isEmpty()) return;
         String message = msg("update-available")
                 .replace("{version}", latestVersion)
-                .replace("{url}", "https://github.com/csxiwar/ItemStacks/releases/tag/" + latestVersion);
+                .replace("{url}", "https://github.com/Alreiw/ItemStacks/releases/tag/" + latestVersion);
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (player.isOnline()) player.sendMessage(message);
         }, 40L);

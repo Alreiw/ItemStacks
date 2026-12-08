@@ -2,6 +2,8 @@ name: ItemStacks
 version: 0.2.2
 main: ItemStacks
 api-version: '1.21'
+author: "Alreiw" 
+
 commands:
   itemstack:
     description: ItemStacks admin command

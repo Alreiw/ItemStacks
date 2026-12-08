@@ -3,6 +3,8 @@ version: 0.2.2
 main: ItemStacks
 api-version: '26.1'
 description: Custom item stack sizes using Bukkit API
+author: "Alreiw" 
+
 commands:
   itemstack:
     description: ItemStacks administration command

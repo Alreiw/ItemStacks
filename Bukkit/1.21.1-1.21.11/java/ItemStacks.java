@@ -80,7 +80,7 @@ public final class ItemStacks extends JavaPlugin implements Listener, CommandExe
         Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
             HttpURLConnection connection = null;
             try {
-                connection = (HttpURLConnection) new URL("https://api.github.com/repos/csxiwar/ItemStacks/releases/latest").openConnection();
+                connection = (HttpURLConnection) new URL("https://api.github.com/repos/Alreiw/ItemStacks/releases/latest").openConnection();
                 connection.setRequestMethod("GET");
                 connection.setRequestProperty("User-Agent", "ItemStacks-Update-Checker");
                 connection.setConnectTimeout(5000);
@@ -229,7 +229,7 @@ public final class ItemStacks extends JavaPlugin implements Listener, CommandExe
 
     private void sendUpdateStatus(CommandSender sender) {
         if (latestVersion.isEmpty()) sender.sendMessage(msg("check-no-update"));
-        else sender.sendMessage(msg("update-available").replace("{version}", latestVersion).replace("{url}", "https://github.com/csxiwar/ItemStacks/releases/tag/" + latestVersion));
+        else sender.sendMessage(msg("update-available").replace("{version}", latestVersion).replace("{url}", "https://github.com/Alreiw/ItemStacks/releases/tag/" + latestVersion));
     }
 
     private void changeLanguage(CommandSender sender, String[] args) {
@@ -375,7 +375,7 @@ public final class ItemStacks extends JavaPlugin implements Listener, CommandExe
     private boolean downloadLanguage(String lang) {
         HttpURLConnection connection = null;
         try {
-            URL url = new URL("https://raw.githubusercontent.com/csxiwar/ItemStacks/main/languages/" + lang + ".json");
+            URL url = new URL("https://raw.githubusercontent.com/Alreiw/ItemStacks/main/languages/" + lang + ".json");
             connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod("GET");
             connection.setConnectTimeout(5000);
@@ -425,7 +425,7 @@ public final class ItemStacks extends JavaPlugin implements Listener, CommandExe
     public void onJoin(PlayerJoinEvent event) {
         if (getConfig().getBoolean("update-on-join", true)) Bukkit.getScheduler().runTask(this, () -> updateInventory(event.getPlayer()));
         if (event.getPlayer().isOp() && !latestVersion.isEmpty()) {
-            String message = msg("update-available").replace("{version}", latestVersion).replace("{url}", "https://github.com/csxiwar/ItemStacks/releases/tag/" + latestVersion);
+            String message = msg("update-available").replace("{version}", latestVersion).replace("{url}", "https://github.com/Alreiw/ItemStacks/releases/tag/" + latestVersion);
             Bukkit.getScheduler().runTaskLater(this, () -> event.getPlayer().sendMessage(message), 40L);
         }
     }
