@@ -1,6 +1,6 @@
 # ItemStacks
 <img src="https://github.com/csxiwar/ItemStacks/blob/main/ItemIcon.png?raw=true" width="128" height="128" align="left" style="margin-right: 15px;" />
-Only one version has been tested: paper 1.21.11; in the future, we will check all the files and fix certain errors.
+
 
 A powerful and lightweight Minecraft plugin designed to give server administrators complete control over item stack sizes. Break the vanilla limits and customize the maximum stack size for any item in the game, from 1 to 99.
 
@@ -8,7 +8,7 @@ A powerful and lightweight Minecraft plugin designed to give server administrato
 
 **ItemStacks** allows you to modify the default stack size of items dynamically using the modern `DataComponentTypes` API. Whether you want to make blocks stack to 64, or limit certain items to a maximum of 16, this plugin handles it efficiently without causing server lag.
 
-Built with cross-platform compatibility in mind, it supports **Paper**, **Bukkit**, and **Folia**.
+Built with cross-platform compatibility in mind, it supports **Paper**, **Bukkit**, **Folia**, and unverified version of **fabric**.
 
 ## Features
 
