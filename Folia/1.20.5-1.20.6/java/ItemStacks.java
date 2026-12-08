@@ -65,7 +65,7 @@ public class ItemStacks extends JavaPlugin implements Listener, TabExecutor {
         getServer().getAsyncScheduler().runNow(this, task -> {
             HttpURLConnection connection = null;
             try {
-                URL url = new URL("https://api.github.com/repos/csxiwar/ItemStacks/releases/latest");
+                URL url = new URL("https://api.github.com/repos/Alreiw/ItemStacks/releases/latest");
                 connection = (HttpURLConnection) url.openConnection();
                 connection.setRequestMethod("GET");
                 connection.setRequestProperty("User-Agent", "ItemStacks-Update-Checker");
@@ -142,7 +142,7 @@ public class ItemStacks extends JavaPlugin implements Listener, TabExecutor {
                 } else {
                     sender.sendMessage(msg("update-available")
                             .replace("{version}", latestVersion)
-                            .replace("{url}", "https://github.com/csxiwar/ItemStacks/releases/tag/" + latestVersion));
+                            .replace("{url}", "https://github.com/Alreiw/ItemStacks/releases/tag/" + latestVersion));
                 }
             }
             case "language" -> {
@@ -350,7 +350,7 @@ public class ItemStacks extends JavaPlugin implements Listener, TabExecutor {
         try {
             String safeName = lang.replaceAll("[^A-Za-z0-9_-]", "");
             if (safeName.isEmpty()) return false;
-            URL url = new URL("https://raw.githubusercontent.com/csxiwar/ItemStacks/main/languages/" + safeName + ".json");
+            URL url = new URL("https://raw.githubusercontent.com/Alreiw/ItemStacks/main/languages/" + safeName + ".json");
             connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod("GET");
             connection.setConnectTimeout(5000);
@@ -462,7 +462,7 @@ public class ItemStacks extends JavaPlugin implements Listener, TabExecutor {
         if (getConfig().getBoolean("update-on-join", true)) runOnPlayer(player, () -> updateInventory(player));
         if (player.isOp() && !latestVersion.isEmpty()) {
             String message = msg("update-available").replace("{version}", latestVersion)
-                    .replace("{url}", "https://github.com/csxiwar/ItemStacks/releases/tag/" + latestVersion);
+                    .replace("{url}", "https://github.com/Alreiw/ItemStacks/releases/tag/" + latestVersion);
             player.getScheduler().runDelayed(this, task -> player.sendMessage(message), null, 40L);
         }
     }
