@@ -48,9 +48,9 @@ All commands require Operator (OP) status by default.
 ### Examples
 
 ```text
-/itemstack item additem minecraft.tnt 99
+/itemstack item additem minecraft:tnt 99
 /itemstack item additem diamond 32
-/itemstack item delitem minecraft.tnt
+/itemstack item delitem minecraft:tnt
 ```
 
 ### Files
