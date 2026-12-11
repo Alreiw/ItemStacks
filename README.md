@@ -1,3 +1,4 @@
+## [EN]
 # ItemStacks
 <img src="https://github.com/Alreiw/ItemStacks/blob/main/ItemStacks.ico?raw=true" width="128" height="128" align="left" style="margin-right: 15px;" />
 
@@ -11,7 +12,7 @@ A powerful and lightweight Minecraft plugin designed to give server administrato
 
 **ItemStacks** allows you to modify the default stack size of items dynamically using the modern `DataComponentTypes` API. Whether you want to make blocks stack to 64, or limit certain items to a maximum of 16, this plugin handles it efficiently without causing server lag.
 
-Built with cross-platform compatibility in mind, it supports **Paper**, **Bukkit**, **Folia**, and unverified version of **fabric**.
+Built with cross-platform compatibility in mind, it supports **Paper**, **Bukkit**, **Folia**, **Spigot** and unverified version of **Fabric**.
 
 ## Features
 
@@ -33,7 +34,7 @@ Built with cross-platform compatibility in mind, it supports **Paper**, **Bukkit
 ## Commands & Permissions
 
 All commands require Operator (OP) status by default.
-
+**Build 0.2.2r:**
 | Command | Description |
 | :--- | :--- |
 | `/itemstack help` | Displays the help menu and available commands. |
@@ -42,18 +43,83 @@ All commands require Operator (OP) status by default.
 | `/itemstack item delitem <item>` | Removes the custom stack size for an item (resets to vanilla). |
 | `/itemstack item status <item>` | Checks the current custom stack size of an item. |
 | `/itemstack language <lang>` | Switches the plugin language (e.g., `en`, `ru`). |
+| `/itemstack check` | The check last version. |
 
-*Alias: `/is`*
+**Build 0.2.3b:**
+No information yet
 
-### Examples
+## Examples
 
 ```text
 /itemstack item additem minecraft:tnt 99
 /itemstack item additem diamond 32
 /itemstack item delitem minecraft:tnt
+/is item status
 ```
 
-### Files
+## Files
 
-Edit the files in plugins\ItemStacks and run /itemstacks reload to apply the changes.
+Edit the files in plugins\ItemStacks and run /itemstack reload to apply the changes.
 
+## [RU]
+
+# ItemStacks
+<img src="https://github.com/Alreiw/ItemStacks/blob/main/ItemStacks.ico?raw=true" width="128" height="128" align="left" style="margin-right: 15px;" />
+
+Мощный и лёгкий плагин для Minecraft, предназначенный для предоставления администраторам серверов полного контроля над размером стаков предметов. Забудьте об ограничениях ванильного Minecraft и настраивайте максимальный размер стака любого предмета в игре от 1 до 99.
+
+## Обзор
+
+**ItemStacks** позволяет динамически изменять стандартный размер стака предметов с помощью современной системы API `DataComponentTypes`. Хотите, чтобы блоки складывались в стаки по 64 предмета, или ограничить размер стака определённых предметов до 16? Плагин эффективно справится с этой задачей без нагрузки на сервер.
+
+Плагин разработан с учётом кроссплатформенной совместимости и поддерживает **Paper**, **Bukkit**, **Folia**, **Spigot**, а также непроверенную версию **Fabric**.
+
+## Возможности
+
+- **Настраиваемый размер стаков:** Изменяйте максимальный размер стака любого предмета от 1 до 99.
+- **Динамическое обновление:** Предметы автоматически обновляются при входе игроков, открытии инвентаря, подборе предметов и нажатии на них.
+- **Мультиязычность:** В комплект входят английская и русская локализации. Вы можете легко добавлять собственные языки.
+- **Современная система команд:** Используется система команд Brigadier, обеспечивающая продвинутое автодополнение и проверку аргументов.
+- **Совместимость с Folia:** Полная поддержка многопоточной архитектуры Folia с разделением на регионы.
+- **Лёгкость:** Никаких лишних функций, обеспечивающих оптимальную производительность сервера.
+
+## Установка
+
+1. Скачайте последнюю версию `.jar` из раздела релизов (или соберите её самостоятельно).
+2. Поместите `.jar` файл в папку `plugins` вашего сервера.
+3. Перезапустите сервер.
+4. Настройте желаемые размеры стаков в файле `ItemStacks.yml`.
+5. Выполните команду `/itemstack reload`, чтобы применить изменения без перезапуска сервера.
+
+## Команды и права
+
+По умолчанию для выполнения всех команд необходим статус оператора (OP).
+
+**Сборка 0.2.2r:**
+
+| Команда | Описание |
+| :--- | :--- |
+| `/itemstack help` | Показывает справочное меню и список доступных команд. |
+| `/itemstack reload` | Перезагружает конфигурацию плагина и файлы локализации. |
+| `/itemstack item additem <item> <count>` | Устанавливает максимальный размер стака для указанного предмета. |
+| `/itemstack item delitem <item>` | Удаляет пользовательский размер стака предмета (возвращает стандартный). |
+| `/itemstack item status <item>` | Проверяет текущий пользовательский размер стака предмета. |
+| `/itemstack language <lang>` | Изменяет язык плагина (например, `en`, `ru`). |
+| `/itemstack check` | Проверяет наличие последней версии. |
+
+**Сборка 0.2.3b:**
+
+Информация пока отсутствует.
+
+## Примеры
+
+```text
+/itemstack item additem minecraft:tnt 99
+/itemstack item additem diamond 32
+/itemstack item delitem minecraft:tnt
+/is item status
+```
+
+## Файлы
+
+Редактируйте файлы в папке `plugins\ItemStacks` и выполните команду `/itemstack reload`, чтобы применить изменения.
