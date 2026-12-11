@@ -1,5 +1,5 @@
 # ItemStacks
-<img src="https://github.com/Alreiw/ItemStacks/blob/main/ItemIcon.png?raw=true" width="128" height="128" align="left" style="margin-right: 15px;" />
+<img src="https://github.com/Alreiw/ItemStacks/blob/main/ItemStacks.ico?raw=true" width="128" height="128" align="left" style="margin-right: 15px;" />
 
 
 A powerful and lightweight Minecraft plugin designed to give server administrators complete control over item stack sizes. Break the vanilla limits and customize the maximum stack size for any item in the game, from 1 to 99.
