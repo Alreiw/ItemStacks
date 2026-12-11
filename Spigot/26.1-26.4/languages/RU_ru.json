@@ -1,0 +1,23 @@
+{
+  "no-permission": "У вас нет прав для использования этой команды.",
+  "player-only": "Эту команду может использовать только игрок.",
+  "item-not-found": "Предмет не найден: {item}",
+  "invalid-count": "Размер стака должен быть числом от 1 до 99.",
+  "item-added": "Размер стака {item} установлен на {count}.",
+  "item-removed": "Пользовательский размер стака для {item} удалён.",
+  "item-status-default": "Для {item} используется стандартный размер стака.",
+  "item-status": "Пользовательский размер стака {item}: {count}.",
+  "save-failed": "Не удалось сохранить ItemStacks.yml.",
+  "check-no-update": "Совместимое обновление Spigot новее 0.2.2 не найдено.",
+  "update-available": "Доступен новый релиз Spigot: {version} - {url}",
+  "language-not-found": "Файл языка не найден: {lang}",
+  "language-switched": "Язык изменён на {lang}.",
+  "reloaded": "Конфигурация ItemStacks перезагружена.",
+  "help-header": "Команды ItemStacks:",
+  "help-reload": "/itemstack reload - Перезагрузить конфигурацию",
+  "help-additem": "/newitem <item> <count> - Установить размер стака",
+  "help-delitem": "/delitem <item> - Удалить размер стака",
+  "help-status": "/itemstack item status [item] - Показать размер стака",
+  "help-language": "/itemstack language <en|ru> - Сменить язык",
+  "help-check": "/itemstack check - Проверить обновления Spigot"
+}

@@ -1,0 +1,8 @@
+debug: false
+check-updates: true
+language: en
+update-on-join: true
+update-on-open: true
+update-on-close: true
+update-on-pickup: true
+update-on-click: true

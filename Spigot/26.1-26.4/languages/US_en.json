@@ -1,0 +1,23 @@
+{
+  "no-permission": "You do not have permission to use this command.",
+  "player-only": "This command can only be used by a player.",
+  "item-not-found": "Item not found: {item}",
+  "invalid-count": "The stack size must be a number from 1 to 99.",
+  "item-added": "Set the stack size of {item} to {count}.",
+  "item-removed": "Removed the custom stack size for {item}.",
+  "item-status-default": "{item} uses its default stack size.",
+  "item-status": "{item} has a custom stack size of {count}.",
+  "save-failed": "Could not save ItemStacks.yml.",
+  "check-no-update": "No compatible Spigot update newer than 0.2.2 was found.",
+  "update-available": "A newer Spigot release is available: {version} - {url}",
+  "language-not-found": "Language file not found: {lang}",
+  "language-switched": "Language changed to {lang}.",
+  "reloaded": "ItemStacks configuration reloaded.",
+  "help-header": "ItemStacks commands:",
+  "help-reload": "/itemstack reload - Reload configuration",
+  "help-additem": "/newitem <item> <count> - Set a custom stack size",
+  "help-delitem": "/delitem <item> - Remove a custom stack size",
+  "help-status": "/itemstack item status [item] - Show stack size",
+  "help-language": "/itemstack language <en|ru> - Change language",
+  "help-check": "/itemstack check - Check available Spigot updates"
+}
