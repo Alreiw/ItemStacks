@@ -4,6 +4,7 @@
 
 A powerful and lightweight Minecraft plugin designed to give server administrators complete control over item stack sizes. Break the vanilla limits and customize the maximum stack size for any item in the game, from 1 to 99.
 
+
 ## Overview
 
 **ItemStacks** allows you to modify the default stack size of items dynamically using the modern `DataComponentTypes` API. Whether you want to make blocks stack to 64, or limit certain items to a maximum of 16, this plugin handles it efficiently without causing server lag.
