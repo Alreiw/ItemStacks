@@ -1,0 +1,25 @@
+name: ItemStacks
+version: 0.2.2
+main: ItemStacks
+api-version: '26.1'
+description: Custom item stack sizes for Spigot 26.1-26.4
+author: Alreiw
+commands:
+  itemstack:
+    description: Main ItemStacks command
+    usage: /itemstack
+    aliases:
+      - is
+  newitem:
+    description: Add a custom item stack size
+    usage: /newitem <item> <count>
+  delitem:
+    description: Remove a custom item stack size
+    usage: /delitem <item>
+  reset:
+    description: Reload ItemStacks configuration
+    usage: /reset
+permissions:
+  itemstacks.admin:
+    description: Allows use of ItemStacks administration commands
+    default: op

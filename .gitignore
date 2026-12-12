@@ -1,6 +1,0 @@
-target/
-*.class
-*.jar
-backup/
-.idea/
-*.iml
