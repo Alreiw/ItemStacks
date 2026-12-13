@@ -1,514 +1,433 @@
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.TabExecutor;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.ItemMergeEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.nio.file.StandardCopyOption;
+import java.util.*;
 
-public class ItemStacks extends JavaPlugin implements Listener, TabExecutor {
-
-    private final Map<Material, Integer> stackSizes = new ConcurrentHashMap<>();
-    private final Map<String, String> messages = new ConcurrentHashMap<>();
-
+public class ItemStacks extends JavaPlugin implements Listener {
+    private final Map<Material, Integer> stackSizes = new HashMap<>();
     private File itemsFile;
     private FileConfiguration itemsConfig;
     private File languagesDir;
-    private volatile String language;
-    private volatile String latestVersion = "";
-    private volatile boolean debug;
+    private String language = "en";
+    private final Map<String, String> messages = new HashMap<>();
+    private boolean debug;
+    private String latestVersion = "";
+    private Integer globalStackSize = null;
+    private final Set<Material> globalExceptions = new HashSet<>();
+    private boolean mergeDropsEnabled = true;
+    private ChatInput chatInput;
+    private AdminGui adminGui;
+    private final Map<UUID, String> previousLanguages = new HashMap<>();
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         debug = getConfig().getBoolean("debug", false);
         language = getConfig().getString("language", "en");
-
+        mergeDropsEnabled = getConfig().getBoolean("merge-drops", true);
+        globalStackSize = getConfig().contains("global-stack-size") ? getConfig().getInt("global-stack-size") : null;
+        for (String s : getConfig().getStringList("global-exceptions")) {
+            Material m = Material.matchMaterial(s.toUpperCase());
+            if (m != null) globalExceptions.add(m);
+        }
         loadLanguages();
         loadItemsConfig();
+        chatInput = new ChatInput(this);
+        adminGui = new AdminGui(this);
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(new GuiListener(this), this);
+        getServer().getPluginManager().registerEvents(new CommandTranslator(), this);
         checkUpdates();
 
+        this.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            final Commands commands = event.registrar();
+            LiteralCommandNode<CommandSourceStack> root = buildCommandTree();
+            commands.register(root, "ItemStacks admin command", List.of("is"));
+        });
+
         String time = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"));
-        getLogger().info("\u001B[38;5;154mItemStacks enabled at " + time + ", version "
-                + getPluginMeta().getVersion() + " " + getServer().getMinecraftVersion()
-                + " " + getServer().getName() + "\u001B[0m");
+        String ansiLime = "\u001B[38;5;154m";
+        String ansiReset = "\u001B[0m";
+        getLogger().info(ansiLime + "ItemStacks enabled at " + time + ", version " + getPluginMeta().getVersion() + " " + getServer().getMinecraftVersion() + " " + getServer().getName() + ansiReset);
     }
 
-    private void checkUpdates() {
-        getServer().getAsyncScheduler().runNow(this, task -> {
-            HttpURLConnection connection = null;
-            try {
-                URL url = new URL("https://api.github.com/repos/Alreiw/ItemStacks/releases/latest");
-                connection = (HttpURLConnection) url.openConnection();
-                connection.setRequestMethod("GET");
-                connection.setRequestProperty("User-Agent", "ItemStacks-Update-Checker");
-                connection.setConnectTimeout(5000);
-                connection.setReadTimeout(5000);
+    public ChatInput getChatInput() { return chatInput; }
+    public AdminGui getAdminGui() { return adminGui; }
+    public String getLanguage() { return language; }
+    public Map<UUID, String> getPreviousLanguages() { return previousLanguages; }
+    public void setLanguage(String lang) { this.language = lang; getConfig().set("language", lang); saveConfig(); reloadMessages(); }
+    public Integer getGlobalStackSize() { return globalStackSize; }
+    public void setGlobalStackSize(int size, List<Material> exceptions) {
+        this.globalStackSize = size;
+        this.globalExceptions.clear();
+        if (exceptions != null) this.globalExceptions.addAll(exceptions);
+        getConfig().set("global-stack-size", size);
+        List<String> excStr = new ArrayList<>();
+        for (Material m : globalExceptions) excStr.add(m.name().toLowerCase());
+        getConfig().set("global-exceptions", excStr);
+        saveConfig();
+    }
+    public Set<Material> getGlobalExceptions() { return globalExceptions; }
+    public boolean isMergeDropsEnabled() { return mergeDropsEnabled; }
+    public void setMergeDrops(boolean b) { this.mergeDropsEnabled = b; getConfig().set("merge-drops", b); saveConfig(); }
 
-                if (connection.getResponseCode() == 200) {
-                    StringBuilder json = new StringBuilder();
-                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()))) {
-                        String line;
-                        while ((line = reader.readLine()) != null) json.append(line);
+    public void resetAllSettings() {
+        this.globalStackSize = null;
+        this.globalExceptions.clear();
+        this.mergeDropsEnabled = true;
+        getConfig().set("global-stack-size", null);
+        getConfig().set("global-exceptions", null);
+        getConfig().set("merge-drops", true);
+        getConfig().set("update-on-join", true);
+        getConfig().set("update-on-open", true);
+        getConfig().set("update-on-close", true);
+        getConfig().set("update-on-pickup", true);
+        getConfig().set("update-on-click", true);
+        saveConfig();
+        stackSizes.clear();
+        itemsConfig = new YamlConfiguration();
+        try { itemsConfig.save(itemsFile); } catch (IOException ignored) {}
+    }
+
+    public List<Material> parseExceptions(String input) {
+        if (input == null || input.trim().isEmpty()) return new ArrayList<>();
+        input = input.trim();
+        if (!input.startsWith("{") || !input.endsWith("}")) return null;
+        String inner = input.substring(1, input.length() - 1).trim();
+        List<Material> list = new ArrayList<>();
+        if (inner.isEmpty()) return list;
+        for (String s : inner.split(",")) {
+            Material m = Material.matchMaterial(s.trim().toUpperCase());
+            if (m == null) return null;
+            list.add(m);
+        }
+        return list;
+    }
+
+    public void downloadLanguage(Player player, String lang) {
+        if (new File(languagesDir, lang + ".json").exists()) {
+            if (player != null) {
+                previousLanguages.put(player.getUniqueId(), language);
+                setLanguage(lang);
+                player.sendMessage(msg("language-applied").replace("{lang}", lang));
+                adminGui.openLanguages(player, false);
+            }
+            return;
+        }
+        if (player != null) player.sendMessage(msg("language-downloading").replace("{lang}", lang));
+        Bukkit.getAsyncScheduler().runNow(this, task -> {
+            try {
+                URL url = new URL("https://raw.githubusercontent.com/Alreiw/ItemStacks/main/languages/" + lang + ".json");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                if (conn.getResponseCode() == 200) {
+                    File target = new File(languagesDir, lang + ".json");
+                    try (InputStream in = conn.getInputStream()) { Files.copy(in, target.toPath(), StandardCopyOption.REPLACE_EXISTING); }
+                    if (player != null) {
+                        player.getScheduler().run(this, t -> {
+                            previousLanguages.put(player.getUniqueId(), language);
+                            String oldLang = language;
+                            setLanguage(lang);
+                            Component msgComp = Component.text(msg("language-downloaded").replace("{lang}", lang));
+                            Component undoComp = Component.text(" [Cancel]").color(NamedTextColor.RED)
+                                    .clickEvent(ClickEvent.callback(audience -> {
+                                        if (audience instanceof Player p) {
+                                            setLanguage(oldLang);
+                                            p.sendMessage(msg("chat-cancel"));
+                                            adminGui.openLanguages(p, false);
+                                        }
+                                    }));
+                            player.sendMessage(msgComp.append(undoComp));
+                            adminGui.openLanguages(player, false);
+                        }, null);
                     }
-                    String body = json.toString();
-                    int index = body.indexOf("\"tag_name\":\"");
-                    if (index >= 0) {
-                        int start = index + 12;
-                        int end = body.indexOf('"', start);
-                        if (end > start) {
-                            String tag = body.substring(start, end);
-                            String current = getPluginMeta().getVersion();
-                            String cleanTag = tag.startsWith("v") ? tag.substring(1) : tag;
-                            if (!cleanTag.equals(current)) latestVersion = tag;
-                        }
-                    }
+                } else {
+                    if (player != null) player.getScheduler().run(this, t -> player.sendMessage(msg("language-not-found").replace("{lang}", lang)), null);
                 }
-            } catch (Exception exception) {
-                if (debug) getLogger().warning("Update check failed: " + exception.getMessage());
-            } finally {
-                if (connection != null) connection.disconnect();
+            } catch (Exception e) {
+                if (player != null) player.getScheduler().run(this, t -> player.sendMessage(msg("language-download-failed").replace("{lang}", lang)), null);
             }
         });
     }
 
-    @Override
-    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.hasPermission("itemstacks.admin")) {
-            sender.sendMessage("§cYou do not have permission to use this command.");
-            return true;
-        }
-
-        String used = label.toLowerCase(Locale.ROOT);
-        if (used.equals("reset")) {
-            reloadPlugin(sender);
-            return true;
-        }
-        if (used.equals("delitem") || used.equals("deleteitem")
-                || used.equals("remitem") || used.equals("removeitem")) {
-            if (args.length != 1) {
-                sender.sendMessage("§cUsage: /" + used + " <item>");
-                return true;
-            }
-            removeItem(sender, args[0]);
-            return true;
-        }
-        if (used.equals("newitem")) {
-            if (args.length != 2) {
-                sender.sendMessage("§cUsage: /newitem <item> <count>");
-                return true;
-            }
-            addItem(sender, args[0], args[1]);
-            return true;
-        }
-
-        if (args.length == 0) {
-            sendHelp(sender);
-            return true;
-        }
-        switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "help" -> sendHelp(sender);
-            case "reload" -> reloadPlugin(sender);
-            case "check" -> {
-                if (latestVersion.isEmpty()) {
-                    sender.sendMessage(msg("check-no-update"));
-                } else {
-                    sender.sendMessage(msg("update-available")
-                            .replace("{version}", latestVersion)
-                            .replace("{url}", "https://github.com/Alreiw/ItemStacks/releases/tag/" + latestVersion));
-                }
-            }
-            case "language" -> {
-                if (args.length != 2) {
-                    sender.sendMessage("§cUsage: /itemstack language <lang>");
-                    break;
-                }
-                String requested = args[1];
-                String fileName = findLanguageFile(requested);
-                if (fileName == null) {
-                    sender.sendMessage("§e" + msg("language-download-start"));
-                    if (!downloadLanguage(requested)) {
-                        sender.sendMessage(msg("language-not-found").replace("{lang}", requested));
-                        break;
-                    }
-                    fileName = requested + ".json";
-                }
-                language = fileName.substring(0, fileName.length() - 5);
-                getConfig().set("language", language);
-                saveConfig();
-                reloadMessages();
-                sender.sendMessage(msg("language-switched").replace("{lang}", language));
-            }
-            case "item" -> handleItemCommand(sender, args);
-            default -> sendHelp(sender);
-        }
-        return true;
-    }
-
-    private void handleItemCommand(CommandSender sender, String[] args) {
-        if (args.length < 2) {
-            sendHelp(sender);
-            return;
-        }
-        switch (args[1].toLowerCase(Locale.ROOT)) {
-            case "additem" -> {
-                if (args.length != 4) {
-                    sender.sendMessage("§cUsage: /itemstack item additem <item> <count>");
-                    return;
-                }
-                addItem(sender, args[2], args[3]);
-            }
-            case "delitem" -> {
-                if (args.length != 3) {
-                    sender.sendMessage("§cUsage: /itemstack item delitem <item>");
-                    return;
-                }
-                removeItem(sender, args[2]);
-            }
-            case "status" -> {
-                if (args.length == 2) {
-                    if (!(sender instanceof Player player)) {
-                        sender.sendMessage(msg("player-only"));
-                        return;
-                    }
-                    ItemStack hand = player.getInventory().getItemInMainHand();
-                    if (hand.getType().isAir()) {
-                        sender.sendMessage(msg("item-not-found").replace("{item}", "air"));
-                        return;
-                    }
-                    sendStatus(sender, hand.getType());
-                } else if (args.length == 3) {
-                    String itemName = normalizeItemName(args[2]);
-                    Material material = Material.matchMaterial(itemName.toUpperCase(Locale.ROOT));
-                    if (material == null || !material.isItem()) {
-                        sender.sendMessage(msg("item-not-found").replace("{item}", itemName));
-                        return;
-                    }
-                    sendStatus(sender, material);
-                } else {
-                    sender.sendMessage("§cUsage: /itemstack item status [item]");
-                }
-            }
-            default -> sendHelp(sender);
-        }
-    }
-
-    private void reloadPlugin(CommandSender sender) {
-        reloadConfig();
-        debug = getConfig().getBoolean("debug", false);
-        loadItemsConfig();
-        reloadMessages();
-        sender.sendMessage(msg("reloaded"));
-    }
-
-    private void addItem(CommandSender sender, String rawItem, String rawCount) {
-        String itemName = normalizeItemName(rawItem);
-        Material material = Material.matchMaterial(itemName.toUpperCase(Locale.ROOT));
-        if (material == null || !material.isItem()) {
-            sender.sendMessage(msg("item-not-found").replace("{item}", itemName));
-            return;
-        }
-        int count;
-        try {
-            count = Integer.parseInt(rawCount);
-        } catch (NumberFormatException exception) {
-            sender.sendMessage("§cCount must be a number from 1 to 99.");
-            return;
-        }
-        if (count < 1 || count > 99) {
-            sender.sendMessage("§cCount must be from 1 to 99.");
-            return;
-        }
-        itemsConfig.set(material.name().toLowerCase(Locale.ROOT), count);
-        if (!saveItemsConfig(sender)) return;
-        stackSizes.put(material, count);
-        sender.sendMessage(msg("item-added").replace("{item}", itemName)
-                .replace("{count}", String.valueOf(count)));
-    }
-
-    private void removeItem(CommandSender sender, String rawItem) {
-        String itemName = normalizeItemName(rawItem);
-        Material material = Material.matchMaterial(itemName.toUpperCase(Locale.ROOT));
-        if (material == null || !material.isItem()) {
-            sender.sendMessage(msg("item-not-found").replace("{item}", itemName));
-            return;
-        }
-        itemsConfig.set(material.name().toLowerCase(Locale.ROOT), null);
-        if (!saveItemsConfig(sender)) return;
-        stackSizes.remove(material);
-        sender.sendMessage(msg("item-removed").replace("{item}", itemName));
-    }
-
-    @Override
-    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!sender.hasPermission("itemstacks.admin")) return List.of();
-        String used = alias.toLowerCase(Locale.ROOT);
-        if (used.equals("delitem") || used.equals("deleteitem") || used.equals("remitem") || used.equals("removeitem")) {
-            return args.length == 1 ? completeMaterials(args[0], true) : List.of();
-        }
-        if (used.equals("newitem")) {
-            if (args.length == 1) return completeMaterials(args[0], false);
-            if (args.length == 2) return completePrefix(List.of("1", "16", "32", "64", "99"), args[1]);
-            return List.of();
-        }
-        if (args.length == 1) return completePrefix(List.of("help", "reload", "check", "language", "item"), args[0]);
-        if (args[0].equalsIgnoreCase("language") && args.length == 2) {
-            File[] files = languagesDir.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".json"));
-            List<String> names = new ArrayList<>();
-            if (files != null) for (File file : files) names.add(file.getName().substring(0, file.getName().length() - 5));
-            return completePrefix(names, args[1]);
-        }
-        if (args[0].equalsIgnoreCase("item")) {
-            if (args.length == 2) return completePrefix(List.of("additem", "delitem", "status"), args[1]);
-            if (args.length == 3 && (args[1].equalsIgnoreCase("delitem") || args[1].equalsIgnoreCase("status"))) {
-                return completeMaterials(args[2], true);
-            }
-            if (args.length == 3 && args[1].equalsIgnoreCase("additem")) return completeMaterials(args[2], false);
-            if (args.length == 4 && args[1].equalsIgnoreCase("additem")) return completePrefix(List.of("1", "16", "32", "64", "99"), args[3]);
-        }
-        return List.of();
-    }
-
-    private List<String> completeMaterials(String input, boolean configuredOnly) {
-        Iterable<Material> source = configuredOnly ? new ArrayList<>(stackSizes.keySet()) : List.of(Material.values());
-        List<String> names = new ArrayList<>();
-        String prefix = input.toLowerCase(Locale.ROOT).replace("minecraft:", "");
-        for (Material material : source) {
-            if ((!configuredOnly && !material.isItem()) || material.isAir()) continue;
-            String name = material.name().toLowerCase(Locale.ROOT);
-            if (name.startsWith(prefix)) names.add(name);
-        }
-        return names;
-    }
-
-    private List<String> completePrefix(List<String> values, String prefix) {
-        String lower = prefix.toLowerCase(Locale.ROOT);
-        return values.stream().filter(value -> value.toLowerCase(Locale.ROOT).startsWith(lower)).toList();
-    }
-
-    private String normalizeItemName(String name) {
-        return name.toLowerCase(Locale.ROOT).replace("minecraft:", "").replace("minecraft.", "");
-    }
-
-    private boolean saveItemsConfig(CommandSender sender) {
-        try {
-            itemsConfig.save(itemsFile);
-            return true;
-        } catch (IOException exception) {
-            getLogger().severe("Could not save ItemStacks.yml: " + exception.getMessage());
-            sender.sendMessage(msg("save-failed"));
-            return false;
-        }
-    }
-
-    private void sendStatus(CommandSender sender, Material material) {
-        Integer size = stackSizes.get(material);
-        String itemName = material.name().toLowerCase(Locale.ROOT);
-        if (size == null) sender.sendMessage(msg("item-status-default").replace("{item}", itemName));
-        else sender.sendMessage(msg("item-status").replace("{item}", itemName).replace("{count}", String.valueOf(size)));
+    private LiteralCommandNode<CommandSourceStack> buildCommandTree() {
+        return Commands.literal("itemstack")
+                .requires(source -> source.getSender().isOp())
+                .then(Commands.literal("help").executes(ctx -> { sendHelp(ctx.getSource().getSender()); return Command.SINGLE_SUCCESS; }))
+                .then(Commands.literal("reload").executes(ctx -> { reloadConfig(); loadItemsConfig(); reloadMessages(); ctx.getSource().getSender().sendMessage(msg("reloaded")); return Command.SINGLE_SUCCESS; }))
+                .then(Commands.literal("check").executes(ctx -> {
+                    if (latestVersion.isEmpty()) ctx.getSource().getSender().sendMessage(msg("check-no-update").replace("{current}", getPluginMeta().getVersion()));
+                    else ctx.getSource().getSender().sendMessage(msg("update-available").replace("{version}", latestVersion).replace("{current}", getPluginMeta().getVersion()).replace("{url}", "https://github.com/Alreiw/ItemStacks/releases/tag/" + latestVersion));
+                    return Command.SINGLE_SUCCESS;
+                }))
+                .then(Commands.literal("gui").executes(ctx -> { if (ctx.getSource().getSender() instanceof Player p) adminGui.openMain(p); return Command.SINGLE_SUCCESS; }))
+                .then(Commands.literal("language").executes(ctx -> { if (ctx.getSource().getSender() instanceof Player p) adminGui.openLanguages(p, true); return Command.SINGLE_SUCCESS; })
+                        .then(Commands.argument("lang", StringArgumentType.word()).suggests((ctx, builder) -> { for (String l : List.of("en", "ru", "de", "jp", "zh")) builder.suggest(l); return builder.buildFuture(); })
+                                .executes(ctx -> {
+                                    String lang = StringArgumentType.getString(ctx, "lang").toLowerCase();
+                                    if (new File(languagesDir, lang + ".json").exists()) {
+                                        if (ctx.getSource().getSender() instanceof Player p) previousLanguages.put(p.getUniqueId(), language);
+                                        setLanguage(lang);
+                                        ctx.getSource().getSender().sendMessage(msg("language-switched").replace("{lang}", lang));
+                                    } else {
+                                        ctx.getSource().getSender().sendMessage(msg("language-not-found").replace("{lang}", lang));
+                                    }
+                                    return Command.SINGLE_SUCCESS;
+                                })))
+                .then(Commands.literal("download").then(Commands.literal("language").executes(ctx -> { if (ctx.getSource().getSender() instanceof Player p) adminGui.openLanguages(p, true); return Command.SINGLE_SUCCESS; })
+                        .then(Commands.argument("lang", StringArgumentType.word()).suggests((ctx, builder) -> { for (String l : List.of("en", "ru", "de", "jp", "zh")) builder.suggest(l); return builder.buildFuture(); })
+                                .executes(ctx -> {
+                                    Player p = ctx.getSource().getSender() instanceof Player player ? player : null;
+                                    downloadLanguage(p, StringArgumentType.getString(ctx, "lang").toLowerCase());
+                                    return Command.SINGLE_SUCCESS;
+                                }))))
+                .then(Commands.literal("item")
+                        .then(Commands.literal("add")
+                                .then(Commands.argument("item", StringArgumentType.word())
+                                        .suggests((ctx, builder) -> {
+                                            String remaining = builder.getRemaining().toLowerCase();
+                                            for (Material m : Material.values()) if (m.isItem() && m.name().toLowerCase().startsWith(remaining)) builder.suggest(m.name().toLowerCase());
+                                            return builder.buildFuture();
+                                        })
+                                        .then(Commands.argument("count", IntegerArgumentType.integer(1, 99))
+                                                .executes(ctx -> {
+                                                    String itemName = StringArgumentType.getString(ctx, "item").replace("minecraft.", "");
+                                                    Material mat = Material.matchMaterial(itemName.toUpperCase());
+                                                    if (mat == null) return 0;
+                                                    int c = IntegerArgumentType.getInteger(ctx, "count");
+                                                    itemsConfig.set(mat.name().toLowerCase(), c);
+                                                    try { itemsConfig.save(itemsFile); } catch (IOException ignored) {}
+                                                    stackSizes.put(mat, c);
+                                                    ctx.getSource().getSender().sendMessage(msg("item-added").replace("{item}", itemName).replace("{count}", String.valueOf(c)));
+                                                    return Command.SINGLE_SUCCESS;
+                                                }))))
+                        .then(Commands.literal("reset").executes(ctx -> {
+                            if (!(ctx.getSource().getSender() instanceof Player p)) return 0;
+                            chatInput.request(p, "chat-confirm-reset", input -> {
+                                if (input.equalsIgnoreCase("да") || input.equalsIgnoreCase("yes") || input.equalsIgnoreCase("confirm")) {
+                                    stackSizes.clear();
+                                    itemsConfig = new YamlConfiguration();
+                                    try { itemsConfig.save(itemsFile); } catch (IOException ignored) {}
+                                    p.sendMessage("§a" + msg("item-reset-all"));
+                                } else {
+                                    p.sendMessage(msg("chat-cancel"));
+                                }
+                            });
+                            return Command.SINGLE_SUCCESS;
+                        }))
+                        .then(Commands.literal("status").executes(ctx -> {
+                            if (!(ctx.getSource().getSender() instanceof Player player)) return 0;
+                            ItemStack hand = player.getInventory().getItemInMainHand();
+                            if (hand.getType() == Material.AIR) return 0;
+                            Integer size = stackSizes.get(hand.getType());
+                            String itemName = hand.getType().name().toLowerCase();
+                            if (size == null) ctx.getSource().getSender().sendMessage(msg("item-status-default").replace("{item}", itemName));
+                            else ctx.getSource().getSender().sendMessage(msg("item-status").replace("{item}", itemName).replace("{count}", String.valueOf(size)));
+                            return Command.SINGLE_SUCCESS;
+                        }))
+                        .then(Commands.literal("global")
+                                .then(Commands.argument("count", IntegerArgumentType.integer(1, 99))
+                                        .executes(ctx -> {
+                                            int c = IntegerArgumentType.getInteger(ctx, "count");
+                                            setGlobalStackSize(c, new ArrayList<>(globalExceptions));
+                                            ctx.getSource().getSender().sendMessage("§a" + msg("gui-global") + c);
+                                            return Command.SINGLE_SUCCESS;
+                                        })
+                                        .then(Commands.argument("exceptions", StringArgumentType.greedyString())
+                                                .executes(ctx -> {
+                                                    int c = IntegerArgumentType.getInteger(ctx, "count");
+                                                    String excStr = StringArgumentType.getString(ctx, "exceptions");
+                                                    List<Material> exc = parseExceptions(excStr);
+                                                    if (exc == null) {
+                                                        ctx.getSource().getSender().sendMessage(msg("error-exceptions"));
+                                                        return 0;
+                                                    }
+                                                    setGlobalStackSize(c, exc);
+                                                    ctx.getSource().getSender().sendMessage("§a" + msg("gui-global") + c);
+                                                    return Command.SINGLE_SUCCESS;
+                                                })))))
+                .build();
     }
 
     private void sendHelp(CommandSender sender) {
-        sender.sendMessage(msg("help-header"));
-        sender.sendMessage(msg("help-reload"));
-        sender.sendMessage(msg("help-additem"));
-        sender.sendMessage(msg("help-delitem"));
-        sender.sendMessage(msg("help-status"));
-        sender.sendMessage(msg("help-language"));
-        sender.sendMessage(msg("help-check"));
+        sender.sendMessage(msg("help-header")); sender.sendMessage(msg("help-reload")); sender.sendMessage(msg("help-add"));
+        sender.sendMessage(msg("help-reset")); sender.sendMessage(msg("help-status")); sender.sendMessage(msg("help-global"));
+        sender.sendMessage(msg("help-language")); sender.sendMessage(msg("help-check")); sender.sendMessage(msg("help-gui"));
     }
 
-    private boolean downloadLanguage(String lang) {
-        HttpURLConnection connection = null;
-        try {
-            String safeName = lang.replaceAll("[^A-Za-z0-9_-]", "");
-            if (safeName.isEmpty()) return false;
-            URL url = new URL("https://raw.githubusercontent.com/Alreiw/ItemStacks/main/languages/" + safeName + ".json");
-            connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("GET");
-            connection.setConnectTimeout(5000);
-            connection.setReadTimeout(5000);
-            if (connection.getResponseCode() != 200) return false;
-            File target = new File(languagesDir, safeName + ".json");
-            try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(target)) {
-                byte[] buffer = new byte[4096];
-                int read;
-                while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
-            }
-            getLogger().info("Successfully downloaded language: " + safeName);
-            return true;
-        } catch (Exception exception) {
-            getLogger().warning("Could not download language " + lang + ": " + exception.getMessage());
-            return false;
-        } finally {
-            if (connection != null) connection.disconnect();
-        }
+    private void checkUpdates() {
+        Bukkit.getAsyncScheduler().runNow(this, task -> {
+            try {
+                URL url = new URL("https://api.github.com/repos/Alreiw/ItemStacks/releases");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET"); conn.setRequestProperty("User-Agent", "ItemStacks-Update-Checker");
+                conn.setConnectTimeout(5000); conn.setReadTimeout(5000);
+                if (conn.getResponseCode() == 200) {
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                    StringBuilder sb = new StringBuilder(); String line;
+                    while ((line = reader.readLine()) != null) sb.append(line);
+                    reader.close(); String json = sb.toString();
+                    int idx = json.indexOf("\"tag_name\":\"");
+                    if (idx != -1) {
+                        int end = json.indexOf("\"", idx + 12);
+                        if (end != -1) {
+                            String tag = json.substring(idx + 12, end);
+                            if (tag.toLowerCase().contains("-folia")) {
+                                String cleanTag = tag.replaceAll("(?i)v", "").replaceAll("(?i)-folia", "").trim();
+                                if (!cleanTag.isEmpty() && !cleanTag.equals(getPluginMeta().getVersion())) latestVersion = tag;
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+        });
     }
 
-    private String findLanguageFile(String requested) {
-        File[] files = languagesDir.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".json"));
-        if (files == null) return null;
-        for (File file : files) {
-            String base = file.getName().substring(0, file.getName().length() - 5);
-            if (base.equalsIgnoreCase(requested)) return file.getName();
-        }
-        return null;
-    }
-
-    private void loadLanguages() {
+    public void loadLanguages() {
         languagesDir = new File(getDataFolder(), "languages");
-        if (!languagesDir.exists() && !languagesDir.mkdirs()) {
-            getLogger().warning("Could not create languages directory.");
-        }
-        saveResourceIfNotExists("languages/RU_ru.json");
-        saveResourceIfNotExists("languages/US_en.json");
+        if (!languagesDir.exists()) languagesDir.mkdirs();
+        if (!new File(languagesDir, "en.json").exists()) saveResource("languages/en.json", false);
+        if (!new File(languagesDir, "ru.json").exists()) saveResource("languages/ru.json", false);
         reloadMessages();
     }
 
-    private void saveResourceIfNotExists(String path) {
-        File file = new File(getDataFolder(), path);
-        if (!file.exists()) saveResource(path, false);
-    }
-
-    private void reloadMessages() {
+    public void reloadMessages() {
         messages.clear();
-        File file = new File(languagesDir, language + ".json");
-        if (!file.exists()) file = new File(languagesDir, "US_en.json");
-        if (!file.exists()) return;
+        File langFile = new File(languagesDir, language + ".json");
+        if (!langFile.exists()) langFile = new File(languagesDir, "en.json");
+        if (!langFile.exists()) return;
         try {
-            String json = Files.readString(file.toPath()).trim();
-            java.util.regex.Matcher matcher = java.util.regex.Pattern
-                    .compile("\\\"((?:\\\\.|[^\\\"\\\\])*)\\\"\\s*:\\s*\\\"((?:\\\\.|[^\\\"\\\\])*)\\\"")
-                    .matcher(json);
-            while (matcher.find()) {
-                messages.put(unescapeJson(matcher.group(1)), unescapeJson(matcher.group(2)));
-            }
-        } catch (IOException exception) {
-            getLogger().warning("Could not load language file: " + exception.getMessage());
-        }
+            String json = Files.readString(langFile.toPath());
+            JsonObject obj = JsonParser.parseString(json).getAsJsonObject();
+            for (String key : obj.keySet()) messages.put(key, obj.get(key).getAsString());
+        } catch (Exception e) { getLogger().warning("Could not load language file: " + e.getMessage()); }
     }
 
-    private String unescapeJson(String value) {
-        return value.replace("\\\\", "\\").replace("\\\"", "\"")
-                .replace("\\n", "\n").replace("\\r", "\r").replace("\\t", "\t");
-    }
-
-    private String msg(String key) {
-        return messages.getOrDefault(key, key);
-    }
+    public String msg(String key) { return messages.getOrDefault(key, key); }
 
     private void loadItemsConfig() {
         itemsFile = new File(getDataFolder(), "ItemStacks.yml");
         if (!itemsFile.exists()) {
             getDataFolder().mkdirs();
-            try {
-                Files.writeString(itemsFile.toPath(), "#         Add items\n\n# minecraft.tnt = 99\n");
-            } catch (IOException exception) {
-                getLogger().severe("Could not create ItemStacks.yml: " + exception.getMessage());
-                return;
-            }
+            try { itemsFile.createNewFile(); Files.writeString(itemsFile.toPath(), "minecraft.tnt: 99\n"); }
+            catch (IOException e) { getLogger().severe("Could not create ItemStacks.yml"); return; }
         }
-
         itemsConfig = YamlConfiguration.loadConfiguration(itemsFile);
         stackSizes.clear();
         for (String key : itemsConfig.getKeys(false)) {
-            String materialName = key.toUpperCase(Locale.ROOT).replace('.', '_').replace("MINECRAFT_", "");
+            String materialName = key.toUpperCase().replace('.', '_').replace("MINECRAFT_", "");
             Material material = Material.matchMaterial(materialName);
-            if (material == null || !material.isItem()) {
-                getLogger().warning("Unknown item material: " + key);
-                continue;
-            }
+            if (material == null) continue;
             int size = itemsConfig.getInt(key, -1);
             if (size > 0 && size <= 99) stackSizes.put(material, size);
-            else getLogger().warning("Invalid stack size for " + key + ": " + size + " (expected 1-99)");
         }
-        if (debug) getLogger().info("Loaded " + stackSizes.size() + " item stack overrides.");
     }
 
-    private void runOnPlayer(Player player, Runnable action) {
-        player.getScheduler().run(this, task -> action.run(), null);
+    @EventHandler
+    public void onItemMerge(ItemMergeEvent event) {
+        if (!mergeDropsEnabled) return;
+        Item source = event.getEntity(); Item target = event.getTarget();
+        if (source.getItemStack().isSimilar(target.getItemStack())) {
+            int combined = source.getItemStack().getAmount() + target.getItemStack().getAmount();
+            int max = getEffectiveMaxStack(target.getItemStack().getType());
+            if (combined <= max) { target.getItemStack().setAmount(combined); source.remove(); event.setCancelled(true); }
+        }
     }
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        if (getConfig().getBoolean("update-on-join", true)) runOnPlayer(player, () -> updateInventory(player));
+        if (getConfig().getBoolean("update-on-join", true)) {
+            player.getScheduler().run(this, task -> updateInventory(player), null);
+        }
         if (player.isOp() && !latestVersion.isEmpty()) {
-            String message = msg("update-available").replace("{version}", latestVersion)
-                    .replace("{url}", "https://github.com/Alreiw/ItemStacks/releases/tag/" + latestVersion);
-            player.getScheduler().runDelayed(this, task -> player.sendMessage(message), null, 40L);
+            String m = msg("update-available").replace("{version}", latestVersion).replace("{current}", getPluginMeta().getVersion()).replace("{url}", "https://github.com/Alreiw/ItemStacks/releases/tag/" + latestVersion);
+            player.getScheduler().runDelayed(this, task -> player.sendMessage(m), null, 40L);
         }
     }
 
     @EventHandler
     public void onOpen(InventoryOpenEvent event) {
-        if (!getConfig().getBoolean("update-on-open", true)) return;
-        if (event.getPlayer() instanceof Player player) runOnPlayer(player, () -> updateInventory(player));
+        if (getConfig().getBoolean("update-on-open", true) && event.getPlayer() instanceof Player p) {
+            p.getScheduler().run(this, task -> updateInventory(p), null);
+        }
     }
 
     @EventHandler
     public void onClose(InventoryCloseEvent event) {
-        if (!getConfig().getBoolean("update-on-close", true)) return;
-        if (event.getPlayer() instanceof Player player) runOnPlayer(player, () -> updateInventory(player));
+        if (getConfig().getBoolean("update-on-close", true) && event.getPlayer() instanceof Player p) {
+            p.getScheduler().run(this, task -> updateInventory(p), null);
+        }
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onPickup(EntityPickupItemEvent event) {
-        if (!getConfig().getBoolean("update-on-pickup", true)) return;
-        if (event.getEntity() instanceof Player) applyStackSize(event.getItem().getItemStack());
+        if (getConfig().getBoolean("update-on-pickup", true) && event.getEntity() instanceof Player) {
+            applyStackSize(event.getItem().getItemStack());
+        }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onClick(InventoryClickEvent event) {
         if (!getConfig().getBoolean("update-on-click", true)) return;
-        if (event.getWhoClicked() instanceof Player player) {
-            applyStackSize(event.getCurrentItem());
-            applyStackSize(event.getCursor());
-            runOnPlayer(player, () -> updateInventory(player));
-        }
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        ItemStack current = event.getCurrentItem(); if (current != null) applyStackSize(current);
+        ItemStack cursor = event.getCursor(); if (cursor != null) applyStackSize(cursor);
+        player.getScheduler().run(this, task -> updateInventory(player), null);
     }
 
-    private void updateInventory(Player player) {
-        for (ItemStack item : player.getInventory().getContents()) applyStackSize(item);
-        player.updateInventory();
-    }
+    private void updateInventory(Player player) { for (ItemStack item : player.getInventory().getContents()) applyStackSize(item); player.updateInventory(); }
 
     private void applyStackSize(ItemStack item) {
-        if (item == null || item.getType().isAir()) return;
-        Integer targetSize = stackSizes.get(item.getType());
-        if (targetSize == null) return;
-        org.bukkit.inventory.meta.ItemMeta meta = item.getItemMeta();
-        if (meta == null) return;
-        if (meta.getMaxStackSize() != targetSize) {
-            meta.setMaxStackSize(targetSize);
-            item.setItemMeta(meta);
+        if (item == null || item.getType() == Material.AIR) return;
+        int target = getEffectiveMaxStack(item.getType());
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            if (!meta.hasMaxStackSize() || meta.getMaxStackSize() != target) {
+                meta.setMaxStackSize(target);
+                item.setItemMeta(meta);
+            }
         }
+    }
+
+    private int getEffectiveMaxStack(Material material) {
+        if (globalStackSize != null && !globalExceptions.contains(material)) return globalStackSize;
+        Integer perItem = stackSizes.get(material);
+        if (perItem != null) return perItem;
+        return material.getMaxStackSize();
     }
 }

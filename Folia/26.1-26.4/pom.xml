@@ -5,13 +5,13 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>ru.neon</groupId>
     <artifactId>ItemStacks</artifactId>
-    <version>0.2.2</version>
+    <version>0.2.3</version>
     <packaging>jar</packaging>
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <paper.api.version>26.1.2.build.74-stable</paper.api.version>
-        <plugin.version>0.2.2</plugin.version>
+        <plugin.version>0.2.3</plugin.version>
         <mc.range>26.1-26.3</mc.range>
     </properties>
     <repositories>
