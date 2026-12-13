@@ -1,0 +1,5 @@
+name: ItemStacks
+version: 0.2.3
+main: ItemStacks
+api-version: '26.1'
+author: "Alreiw" 
