@@ -130,7 +130,7 @@ All commands require Operator (OP) status by default.
 | `/itemstack check` | Проверяет наличие последней версии. |
 | `/itemstack gui` | Открывает меню настроек ItemStacks. |
 
-## Примеры
+## Примеры:
 
 ```text
 /itemstack item additem minecraft:tnt 99
