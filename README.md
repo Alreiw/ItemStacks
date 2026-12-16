@@ -59,15 +59,6 @@ All commands require Operator (OP) status by default.
 | `/itemstack check` | The check last version. |
 | `/itemstack gui` | Open the itemstacks settings gui |
 
-## Examples
-
-```text
-/itemstack item additem minecraft:tnt 99
-/itemstack item additem diamond 32
-/itemstack item delitem minecraft:tnt
-/is item status
-```
-
 ## [RU]
 
 # ItemStacks
@@ -130,11 +121,3 @@ All commands require Operator (OP) status by default.
 | `/itemstack check` | Проверяет наличие последней версии. |
 | `/itemstack gui` | Открывает меню настроек ItemStacks. |
 
-## Примеры:
-
-```text
-/itemstack item additem minecraft:tnt 99
-/itemstack item additem diamond 32
-/itemstack item delitem minecraft:tnt
-/is item status
-```
