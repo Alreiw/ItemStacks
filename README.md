@@ -34,15 +34,7 @@ Built with cross-platform compatibility in mind, it supports **Paper**, **Bukkit
 All commands require Operator (OP) status by default.
 
 **Build 0.2.2r:**
-| Command | Description |
-| :--- | :--- |
-| `/itemstack help` | Displays the help menu and available commands. |
-| `/itemstack reload` | Reloads the plugin configuration and language files. |
-| `/itemstack item additem <item> <count>` | Sets the max stack size for a specific item. |
-| `/itemstack item delitem <item>` | Removes the custom stack size for an item (resets to vanilla). |
-| `/itemstack item status <item>` | Checks the current custom stack size of an item. |
-| `/itemstack language <lang>` | Switches the plugin language (e.g., `en`, `ru`). |
-| `/itemstack check` | The check last version. |
+Support for version 0.2.2 has ended.
 
 **Build 0.2.3r:**
 | Command | Description |
@@ -96,15 +88,7 @@ All commands require Operator (OP) status by default.
 По умолчанию для выполнения всех команд необходим статус оператора (OP).
 
 **Сборка 0.2.2r:**
-| Команда | Описание |
-| :--- | :--- |
-| `/itemstack help` | Показывает справочное меню и список доступных команд. |
-| `/itemstack reload` | Перезагружает конфигурацию плагина и файлы локализации. |
-| `/itemstack item additem <item> <count>` | Устанавливает максимальный размер стака для указанного предмета. |
-| `/itemstack item delitem <item>` | Удаляет пользовательский размер стака предмета (возвращает стандартный). |
-| `/itemstack item status <item>` | Проверяет текущий пользовательский размер стака предмета. |
-| `/itemstack language <lang>` | Изменяет язык плагина (например, `en`, `ru`). |
-| `/itemstack check` | Проверяет наличие последней версии. |
+Support for version 0.2.2 has been completed.
 
 **Сборка 0.2.3r:**
 | Команда | Описание |
@@ -136,13 +120,7 @@ All commands require Operator (OP) status by default.
 插件在设计上考虑了跨平台兼容性，支持 **Paper**、**Bukkit**、**Folia**、**Spigot** 以及未经验证的 **Fabric** 版本。
 
 ## 特性
-
-- **自定义堆叠数量：** 将任何物品的最大堆叠数量更改为 1 到 99 之间的值。
-- **动态更新：** 当玩家加入、打开背包、拾取物品或点击时，物品会自动更新。
-- **多语言支持：** 内置英语和俄语本地化。你可以轻松添加自己的语言。
-- **现代命令 API：** 使用 Brigadier 命令系统，提供高级的 Tab 补全和参数验证。
-- **Folia 兼容：** 完全支持 Folia 的区域化多线程架构。
-- **轻量：** 没有多余的功能，确保服务器的最佳性能。
+对版本0.2.2的支持已经完成。
 
 ## 安装
 
