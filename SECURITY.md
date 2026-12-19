@@ -6,7 +6,7 @@ Security fixes are only provided for the latest released version of ItemStacks. 
 
 | Version | Supported |
 | :--- | :--- |
-| Latest release (e.g., 0.2.3r) | Yes |
+| Latest release (e.g., 0.3.0r) | Yes |
 | Older versions | No |
 
 ## Reporting a Vulnerability
@@ -23,7 +23,7 @@ This opens a private security advisory visible only to you and the repository ma
 
 To help resolve the issue quickly, please provide:
 
-- Plugin version (e.g., `0.2.3r`)
+- Plugin version (e.g., `0.3.0r`)
 - Server platform and version (Paper, Spigot, Folia, Bukkit, or Fabric, e.g., `Paper 1.21.4`)
 - Detailed description of the vulnerability
 - Steps to reproduce (proof-of-concept code or commands)
